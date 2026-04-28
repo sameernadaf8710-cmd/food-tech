@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FeastBox - Food Delivery</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800&amp;family=DM+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+html,body{margin:0;padding:0;height:100%;width:100%}
+*{box-sizing:border-box}
+:root{--bg:#0F0F0F;--surface:#1A1A1A;--text:#F5F0EB;--accent:#E85D30;--accent2:#2A9D8F}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text)}
+.font-display{font-family:'Playfair Display',serif}
+.page{display:none;width:100%;min-height:100%}
+.page.active{display:flex;flex-direction:column}
+.btn-accent{background:var(--accent);color:#fff;border:none;cursor:pointer;transition:all .25s}
+.btn-accent:hover{background:#d04a20;transform:translateY(-1px)}
+.btn-accent:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-outline{border:1.5px solid rgba(245,240,235,.2);background:transparent;color:var(--text);cursor:pointer;transition:all .25s}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.card-food{background:var(--surface);border-radius:16px;overflow:hidden;cursor:pointer;transition:all .35s;border:1px solid rgba(255,255,255,.05)}
+.card-food:hover{transform:translateY(-6px);border-color:var(--accent);box-shadow:0 20px 40px rgba(232,93,48,.12)}
+.header-bar,.footer-bar{height:64px;min-height:64px;max-height:64px}
+.food-img{width:100%;height:200px;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative;overflow:hidden}
+.food-img::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,var(--surface))}
+.input-field{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--text);border-radius:10px;padding:12px 16px;width:100%;outline:none;transition:border .2s;font-family:inherit}
+.input-field:focus{border-color:var(--accent)}
+.input-field::placeholder{color:rgba(245,240,235,.3)}
+.toast{position:fixed;top:80px;right:20px;background:var(--accent);color:#fff;padding:14px 24px;border-radius:12px;z-index:9999;transform:translateX(120%);transition:transform .4s cubic-bezier(.175,.885,.32,1.275);font-weight:500;box-shadow:0 8px 32px rgba(232,93,48,.3)}
+.toast.show{transform:translateX(0)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);z-index:100;display:none;align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border-radius:20px;padding:40px;max-width:480px;width:90%;text-align:center;animation:popIn .4s cubic-bezier(.175,.885,.32,1.275)}
+@keyframes popIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeUp .6s ease both}
+.fade-up-d1{animation-delay:.1s}
+.fade-up-d2{animation-delay:.2s}
+.fade-up-d3{animation-delay:.3s}
+.fade-up-d4{animation-delay:.4s}
+.nav-link{position:relative;padding:4px 0;cursor:pointer;transition:color .2s}
+.nav-link::after{content:'';position:absolute;bottom:-2px;left:0;width:0;height:2px;background:var(--accent);transition:width .3s}
+.nav-link:hover{color:var(--accent)}
+.nav-link:hover::after{width:100%}
+.payment-option{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);border-radius:12px;padding:16px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:12px}
+.payment-option:hover,.payment-option.selected{border-color:var(--accent);background:rgba(232,93,48,.08)}
+.qty-btn{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;transition:all .2s;border:none}
+.scroll-section{scroll-behavior:smooth}
+.loading-spinner{width:20px;height:20px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mobile-menu{display:none;position:fixed;top:64px;left:0;right:0;background:var(--surface);z-index:90;padding:20px;border-bottom:1px solid rgba(255,255,255,.1)}
+.mobile-menu.show{display:block}
+@media(max-width:768px){.desktop-nav{display:none!important}.hamburger{display:flex!important}}
+</style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full overflow-auto">
+  <!-- Toast -->
+  <div id="toast" class="toast"></div><!-- ========== PAGE: HOME ========== -->
+  <div id="page-home" class="page active">
+   <!-- Header -->
+   <header class="header-bar flex items-center justify-between px-6 border-b border-white/5 sticky top-0 z-50" style="background:rgba(15,15,15,.95);backdrop-filter:blur(12px)">
+    <div class="flex items-center gap-2">
+     <span style="color:var(--accent);font-size:28px">🍽</span> <span id="hdr-title" class="font-display font-bold text-lg">FeastBox</span>
+    </div>
+    <nav class="desktop-nav flex items-center gap-6 text-sm font-medium">
+     <span class="nav-link" onclick="navigateTo('login')">Login</span> <span class="nav-link" onclick="navigateTo('about')">About</span> <span class="nav-link" onclick="navigateTo('contact')">Contact</span> <span class="nav-link" onclick="scrollToSection('settings-section')">Settings</span>
+    </nav><button class="hamburger hidden items-center justify-center w-10 h-10 rounded-lg btn-outline text-lg" style="display:none" onclick="toggleMobileMenu()"> <i data-lucide="menu" style="width:20px;height:20px"></i> </button>
+   </header>
+   <div id="mobile-menu" class="mobile-menu">
+    <div class="flex flex-col gap-4 text-base font-medium">
+     <span class="nav-link" onclick="navigateTo('login');closeMobileMenu()">Login</span> <span class="nav-link" onclick="navigateTo('about');closeMobileMenu()">About</span> <span class="nav-link" onclick="navigateTo('contact');closeMobileMenu()">Contact</span>
+    </div>
+   </div>
+   <div class="flex-1 overflow-auto scroll-section">
+    <!-- Hero -->
+    <section class="relative px-6 py-20 md:py-32 flex flex-col items-center text-center" style="background:linear-gradient(180deg,rgba(232,93,48,.08) 0%,transparent 70%)">
+     <div class="absolute top-10 left-10 w-72 h-72 rounded-full opacity-10" style="background:var(--accent);filter:blur(100px)"></div>
+     <div class="absolute bottom-10 right-10 w-60 h-60 rounded-full opacity-10" style="background:var(--accent2);filter:blur(100px)"></div><span class="fade-up inline-block px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase mb-6" style="background:rgba(232,93,48,.15);color:var(--accent)">🔥 Free delivery on first order</span>
+     <h1 id="hero-heading" class="font-display font-800 text-4xl md:text-6xl lg:text-7xl leading-tight mb-6 fade-up fade-up-d1" style="max-width:800px">Delicious Food,<br>
+       Delivered <span style="color:var(--accent)">Fast</span></h1>
+     <p id="hero-subtext" class="text-base md:text-lg opacity-60 mb-10 fade-up fade-up-d2" style="max-width:520px">Fresh ingredients, bold flavors, and meals crafted with passion — straight to your door in minutes.</p><button class="btn-accent px-8 py-3.5 rounded-full text-base font-semibold fade-up fade-up-d3 flex items-center gap-2" onclick="navigateTo('login')"> Order Now <i data-lucide="arrow-right" style="width:18px;height:18px"></i> </button>
+    </section><!-- Features -->
+    <section class="px-6 py-16 max-w-5xl mx-auto">
+     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="fade-up p-6 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="w-14 h-14 rounded-xl mx-auto mb-4 flex items-center justify-center text-2xl" style="background:rgba(232,93,48,.12)">
+        ⚡
+       </div>
+       <h3 class="font-display font-semibold text-lg mb-2">30 Min Delivery</h3>
+       <p class="text-sm opacity-50">Lightning-fast delivery to your doorstep, guaranteed.</p>
+      </div>
+      <div class="fade-up fade-up-d1 p-6 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="w-14 h-14 rounded-xl mx-auto mb-4 flex items-center justify-center text-2xl" style="background:rgba(42,157,143,.12)">
+        🧑‍🍳
+       </div>
+       <h3 class="font-display font-semibold text-lg mb-2">Top Chefs</h3>
+       <p class="text-sm opacity-50">Curated meals from the city's finest chefs.</p>
+      </div>
+      <div class="fade-up fade-up-d2 p-6 rounded-2xl text-center" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="w-14 h-14 rounded-xl mx-auto mb-4 flex items-center justify-center text-2xl" style="background:rgba(232,93,48,.12)">
+        🌿
+       </div>
+       <h3 class="font-display font-semibold text-lg mb-2">Fresh &amp; Organic</h3>
+       <p class="text-sm opacity-50">100% fresh ingredients sourced daily.</p>
+      </div>
+     </div>
+    </section><!-- Popular Dishes Preview -->
+    <section class="px-6 py-16 max-w-5xl mx-auto">
+     <h2 class="font-display font-bold text-3xl md:text-4xl text-center mb-4">Popular <span style="color:var(--accent)">Dishes</span></h2>
+     <p class="text-center opacity-50 mb-12">Login to explore our full menu and place your order</p>
+     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="rounded-2xl overflow-hidden" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="h-32 flex items-center justify-center text-5xl" style="background:linear-gradient(135deg,rgba(232,93,48,.15),rgba(232,93,48,.05))">
+        🍕
+       </div>
+       <div class="p-3 text-center"><span class="text-sm font-medium">Margherita Pizza</span>
+       </div>
+      </div>
+      <div class="rounded-2xl overflow-hidden" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="h-32 flex items-center justify-center text-5xl" style="background:linear-gradient(135deg,rgba(42,157,143,.15),rgba(42,157,143,.05))">
+        🍔
+       </div>
+       <div class="p-3 text-center"><span class="text-sm font-medium">Classic Burger</span>
+       </div>
+      </div>
+      <div class="rounded-2xl overflow-hidden" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="h-32 flex items-center justify-center text-5xl" style="background:linear-gradient(135deg,rgba(232,93,48,.15),rgba(232,93,48,.05))">
+        🍜
+       </div>
+       <div class="p-3 text-center"><span class="text-sm font-medium">Ramen Bowl</span>
+       </div>
+      </div>
+      <div class="rounded-2xl overflow-hidden" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="h-32 flex items-center justify-center text-5xl" style="background:linear-gradient(135deg,rgba(42,157,143,.15),rgba(42,157,143,.05))">
+        🥗
+       </div>
+       <div class="p-3 text-center"><span class="text-sm font-medium">Caesar Salad</span>
+       </div>
+      </div>
+     </div>
+    </section><!-- About Section -->
+    <section id="about-section" class="px-6 py-20 max-w-4xl mx-auto text-center">
+     <span class="inline-block px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase mb-6" style="background:rgba(42,157,143,.15);color:var(--accent2)">Our Story</span>
+     <h2 class="font-display font-bold text-3xl md:text-4xl mb-6">Crafted with <span style="color:var(--accent2)">Love</span></h2>
+     <p class="opacity-60 leading-relaxed mb-8">FeastBox was born from a simple idea: everyone deserves restaurant-quality food without leaving their home. We partner with the best local chefs and restaurants, using only the freshest ingredients to deliver unforgettable meals to your doorstep. Every dish is prepared with care and delivered with speed.</p>
+     <div class="flex flex-wrap justify-center gap-8">
+      <div><span class="font-display font-bold text-3xl" style="color:var(--accent)">500+</span>
+       <p class="text-sm opacity-50 mt-1">Happy Customers</p>
+      </div>
+      <div><span class="font-display font-bold text-3xl" style="color:var(--accent2)">50+</span>
+       <p class="text-sm opacity-50 mt-1">Partner Chefs</p>
+      </div>
+      <div><span class="font-display font-bold text-3xl" style="color:var(--accent)">15min</span>
+       <p class="text-sm opacity-50 mt-1">Avg. Delivery</p>
+      </div>
+     </div>
+    </section><!-- Settings -->
+    <section id="settings-section" class="px-6 py-16 max-w-2xl mx-auto">
+     <h2 class="font-display font-bold text-2xl mb-6 text-center">Settings</h2>
+     <div class="p-6 rounded-2xl" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+      <p class="text-sm opacity-50 text-center">Customization options are available through the edit panel on the left. You can change the site title, hero text, and contact details.</p>
+     </div>
+    </section><!-- Footer -->
+    <footer class="footer-bar flex items-center justify-between px-6 border-t border-white/5 mt-auto" style="background:var(--surface)">
+     <div class="flex items-center gap-4">
+      <span id="ftr-title" class="font-display font-semibold text-sm">FeastBox</span> <span class="text-xs opacity-30">© 2025</span>
+     </div>
+     <div class="flex items-center gap-4">
+      <a id="ftr-email-link" href="mailto:hello@feastbox.com" class="opacity-40 hover:opacity-100 transition-opacity" title="Email"><i data-lucide="mail" style="width:16px;height:16px"></i></a> <a id="ftr-insta-link" href="https://instagram.com/feastbox.official" target="_blank" rel="noopener noreferrer" class="opacity-40 hover:opacity-100 transition-opacity" title="Instagram"><i data-lucide="instagram" style="width:16px;height:16px"></i></a> <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="opacity-40 hover:opacity-100 transition-opacity" title="Location"><i data-lucide="map-pin" style="width:16px;height:16px"></i></a>
+     </div>
+    </footer>
+   </div>
+  </div><!-- ========== PAGE: LOGIN ========== -->
+  <div id="page-login" class="page">
+   <header class="header-bar flex items-center justify-between px-6 border-b border-white/5" style="background:rgba(15,15,15,.95);backdrop-filter:blur(12px)">
+    <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+     <i data-lucide="arrow-left" style="width:18px;height:18px;opacity:.6"></i> <span class="font-display font-bold text-lg">FeastBox</span>
+    </div>
+   </header>
+   <div class="flex-1 flex items-center justify-center p-6" style="background:linear-gradient(180deg,rgba(232,93,48,.05) 0%,transparent 50%)">
+    <div class="w-full max-w-md">
+     <div class="text-center mb-10">
+      <span class="text-5xl mb-4 block">👋</span>
+      <h1 class="font-display font-bold text-3xl mb-2">Welcome Back</h1>
+      <p class="opacity-50 text-sm">Enter your details to explore our menu</p>
+     </div>
+     <form id="login-form" class="space-y-4" onsubmit="return false;">
+      <div>
+       <label for="login-name" class="text-xs font-medium opacity-60 mb-1.5 block">Full Name</label> <input id="login-name" type="text" class="input-field" placeholder="John Doe" required>
+      </div>
+      <div>
+       <label for="login-email" class="text-xs font-medium opacity-60 mb-1.5 block">Email Address</label> <input id="login-email" type="email" class="input-field" placeholder="john@example.com" required>
+      </div>
+      <div>
+       <label for="login-phone" class="text-xs font-medium opacity-60 mb-1.5 block">Phone Number</label> <input id="login-phone" type="tel" class="input-field" placeholder="+91 98765 43210" required>
+      </div><button id="login-btn" class="btn-accent w-full py-3.5 rounded-xl text-base font-semibold mt-4 flex items-center justify-center gap-2" onclick="handleLogin(event)"> <span>Continue to Menu</span> <i data-lucide="arrow-right" style="width:18px;height:18px"></i> </button>
+     </form>
+    </div>
+   </div>
+   <footer class="footer-bar flex items-center justify-center px-6 border-t border-white/5" style="background:var(--surface)">
+    <span class="text-xs opacity-30">FeastBox © 2025 — All rights reserved</span>
+   </footer>
+  </div><!-- ========== PAGE: MENU ========== -->
+  <div id="page-menu" class="page">
+   <header class="header-bar flex items-center justify-between px-6 border-b border-white/5 sticky top-0 z-50" style="background:rgba(15,15,15,.95);backdrop-filter:blur(12px)">
+    <div class="flex items-center gap-3">
+     <span style="color:var(--accent);font-size:24px">🍽</span> <span class="font-display font-bold text-lg">Menu</span>
+    </div>
+    <div class="flex items-center gap-4">
+     <span id="user-greeting" class="text-sm opacity-60 hidden md:inline"></span> <button class="btn-outline px-4 py-1.5 rounded-lg text-sm font-medium" onclick="navigateTo('home')"> <i data-lucide="log-out" style="width:14px;height:14px;display:inline;vertical-align:middle;margin-right:4px"></i> Logout </button>
+    </div>
+   </header>
+   <div class="flex-1 overflow-auto scroll-section p-6">
+    <div class="max-w-6xl mx-auto">
+     <div class="text-center mb-12">
+      <h1 class="font-display font-bold text-3xl md:text-4xl mb-3">Our <span style="color:var(--accent)">Menu</span></h1>
+      <p class="opacity-50">Tap any dish to order</p>
+     </div>
+     <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    </div>
+   </div>
+   <footer class="footer-bar flex items-center justify-center px-6 border-t border-white/5" style="background:var(--surface)">
+    <span class="text-xs opacity-30">FeastBox © 2025</span>
+   </footer>
+  </div><!-- ========== PAGE: PRODUCT DETAIL ========== -->
+  <div id="page-product" class="page">
+   <header class="header-bar flex items-center justify-between px-6 border-b border-white/5" style="background:rgba(15,15,15,.95);backdrop-filter:blur(12px)">
+    <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('menu')">
+     <i data-lucide="arrow-left" style="width:18px;height:18px;opacity:.6"></i> <span class="font-display font-bold text-lg">Back to Menu</span>
+    </div>
+   </header>
+   <div class="flex-1 overflow-auto p-6">
+    <div class="max-w-2xl mx-auto">
+     <div id="product-hero" class="rounded-2xl overflow-hidden mb-8" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+      <div id="product-img" class="h-64 flex items-center justify-center text-8xl" style="background:linear-gradient(135deg,rgba(232,93,48,.12),rgba(42,157,143,.08))"></div>
+      <div class="p-6">
+       <div class="flex items-start justify-between mb-3">
+        <h1 id="product-name" class="font-display font-bold text-2xl md:text-3xl"></h1><span id="product-price" class="font-display font-bold text-2xl" style="color:var(--accent)"></span>
+       </div>
+       <p id="product-desc" class="opacity-50 text-sm leading-relaxed mb-4"></p>
+       <div class="flex items-center gap-3 mb-2">
+        <span class="flex items-center gap-1 text-xs px-3 py-1 rounded-full" style="background:rgba(42,157,143,.15);color:var(--accent2)"> <i data-lucide="clock" style="width:12px;height:12px"></i> 25-35 min </span> <span class="flex items-center gap-1 text-xs px-3 py-1 rounded-full" style="background:rgba(232,93,48,.15);color:var(--accent)"> ⭐ 4.8 </span>
+       </div>
+      </div>
+     </div><!-- Quantity -->
+     <div class="flex items-center justify-between p-5 rounded-2xl mb-6" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+      <span class="font-medium">Quantity</span>
+      <div class="flex items-center gap-4">
+       <button class="qty-btn" style="background:rgba(255,255,255,.1);color:var(--text)" onclick="changeQty(-1)">−</button> <span id="qty-display" class="font-display font-bold text-xl w-8 text-center">1</span> <button class="qty-btn" style="background:var(--accent);color:#fff" onclick="changeQty(1)">+</button>
+      </div>
+     </div><!-- Total -->
+     <div class="flex items-center justify-between p-5 rounded-2xl mb-6" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+      <span class="font-medium">Total</span> <span id="product-total" class="font-display font-bold text-xl" style="color:var(--accent)"></span>
+     </div><button class="btn-accent w-full py-4 rounded-xl text-base font-semibold flex items-center justify-center gap-2" onclick="navigateTo('order')"> Place Order <i data-lucide="shopping-bag" style="width:18px;height:18px"></i> </button>
+    </div>
+   </div>
+   <footer class="footer-bar flex items-center justify-center px-6 border-t border-white/5" style="background:var(--surface)">
+    <span class="text-xs opacity-30">FeastBox © 2025</span>
+   </footer>
+  </div><!-- ========== PAGE: ORDER ========== -->
+  <div id="page-order" class="page">
+   <header class="header-bar flex items-center justify-between px-6 border-b border-white/5" style="background:rgba(15,15,15,.95);backdrop-filter:blur(12px)">
+    <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('product')">
+     <i data-lucide="arrow-left" style="width:18px;height:18px;opacity:.6"></i> <span class="font-display font-bold text-lg">Order Details</span>
+    </div>
+   </header>
+   <div class="flex-1 overflow-auto p-6">
+    <div class="max-w-lg mx-auto">
+     <!-- Order Summary -->
+     <div class="p-5 rounded-2xl mb-6" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+      <h3 class="font-display font-semibold text-lg mb-4">Order Summary</h3>
+      <div class="flex items-center gap-4 mb-4">
+       <span id="order-emoji" class="text-4xl"></span>
+       <div class="flex-1">
+        <p id="order-item-name" class="font-medium"></p>
+        <p id="order-item-qty" class="text-xs opacity-50"></p>
+       </div><span id="order-item-total" class="font-display font-bold" style="color:var(--accent)"></span>
+      </div>
+      <div class="border-t border-white/5 pt-3 flex justify-between">
+       <span class="opacity-50 text-sm">Delivery Fee</span><span class="text-sm font-medium" style="color:var(--accent2)">FREE</span>
+      </div>
+      <div class="border-t border-white/5 pt-3 mt-3 flex justify-between">
+       <span class="font-semibold">Total</span><span id="order-grand-total" class="font-display font-bold text-lg" style="color:var(--accent)"></span>
+      </div>
+     </div><!-- Delivery Address -->
+     <div class="p-5 rounded-2xl mb-6" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+      <h3 class="font-display font-semibold text-lg mb-4">Delivery Address</h3>
+      <form class="space-y-3" onsubmit="return false;">
+       <div>
+        <label for="order-address" class="text-xs font-medium opacity-60 mb-1 block">Street Address</label> <input id="order-address" type="text" class="input-field" placeholder="123 Main Street" required>
+       </div>
+       <div class="grid grid-cols-2 gap-3">
+        <div>
+         <label for="order-city" class="text-xs font-medium opacity-60 mb-1 block">City</label> <input id="order-city" type="text" class="input-field" placeholder="Mumbai" required>
+        </div>
+        <div>
+         <label for="order-pincode" class="text-xs font-medium opacity-60 mb-1 block">Pincode</label> <input id="order-pincode" type="text" class="input-field" placeholder="400001" required>
+        </div>
+       </div>
+      </form>
+     </div><!-- Payment -->
+     <div class="p-5 rounded-2xl mb-6" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+      <h3 class="font-display font-semibold text-lg mb-4">Payment Method</h3>
+      <div class="space-y-3">
+       <div class="payment-option selected" onclick="selectPayment(this,'cod')">
+        <span class="text-xl">💵</span>
+        <div>
+         <p class="font-medium text-sm">Cash on Delivery</p>
+         <p class="text-xs opacity-40">Pay when you receive</p>
+        </div>
+       </div>
+       <div class="payment-option" onclick="selectPayment(this,'upi')">
+        <span class="text-xl">📱</span>
+        <div>
+         <p class="font-medium text-sm">UPI / Google Pay</p>
+         <p class="text-xs opacity-40">Instant digital payment</p>
+        </div>
+       </div>
+       <div class="payment-option" onclick="selectPayment(this,'card')">
+        <span class="text-xl">💳</span>
+        <div>
+         <p class="font-medium text-sm">Debit / Credit Card</p>
+         <p class="text-xs opacity-40">Secure card payment</p>
+        </div>
+       </div>
+      </div>
+     </div><button id="place-order-btn" class="btn-accent w-full py-4 rounded-xl text-base font-semibold flex items-center justify-center gap-2" onclick="handlePlaceOrder(event)"> <span>Confirm Order</span> <i data-lucide="check-circle" style="width:18px;height:18px"></i> </button>
+    </div>
+   </div>
+   <footer class="footer-bar flex items-center justify-center px-6 border-t border-white/5" style="background:var(--surface)">
+    <span class="text-xs opacity-30">FeastBox © 2025</span>
+   </footer>
+  </div><!-- ========== PAGE: ABOUT ========== -->
+  <div id="page-about" class="page">
+   <header class="header-bar flex items-center justify-between px-6 border-b border-white/5" style="background:rgba(15,15,15,.95);backdrop-filter:blur(12px)">
+    <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+     <i data-lucide="arrow-left" style="width:18px;height:18px;opacity:.6"></i> <span class="font-display font-bold text-lg">About Us</span>
+    </div>
+   </header>
+   <div class="flex-1 overflow-auto p-6">
+    <div class="max-w-2xl mx-auto py-12 text-center">
+     <span class="text-6xl block mb-6">🍽</span>
+     <h1 class="font-display font-bold text-4xl mb-6">About <span style="color:var(--accent)">FeastBox</span></h1>
+     <p class="opacity-60 leading-relaxed mb-8">We're on a mission to make incredible food accessible to everyone. FeastBox connects you with the best local chefs and restaurants, ensuring every meal is a celebration of flavor. Our platform is built on trust, speed, and quality — from our kitchen partners to your table.</p>
+     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
+      <div class="p-6 rounded-2xl" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <span class="text-2xl mb-3 block">🎯</span>
+       <h3 class="font-display font-semibold mb-2">Our Mission</h3>
+       <p class="text-sm opacity-50">To deliver happiness one meal at a time, supporting local businesses and delighting food lovers.</p>
+      </div>
+      <div class="p-6 rounded-2xl" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <span class="text-2xl mb-3 block">🌍</span>
+       <h3 class="font-display font-semibold mb-2">Our Vision</h3>
+       <p class="text-sm opacity-50">A world where great food is never more than 30 minutes away from anyone, anywhere.</p>
+      </div>
+     </div>
+    </div>
+   </div>
+   <footer class="footer-bar flex items-center justify-center px-6 border-t border-white/5" style="background:var(--surface)">
+    <span class="text-xs opacity-30">FeastBox © 2025</span>
+   </footer>
+  </div><!-- ========== PAGE: CONTACT ========== -->
+  <div id="page-contact" class="page">
+   <header class="header-bar flex items-center justify-between px-6 border-b border-white/5" style="background:rgba(15,15,15,.95);backdrop-filter:blur(12px)">
+    <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+     <i data-lucide="arrow-left" style="width:18px;height:18px;opacity:.6"></i> <span class="font-display font-bold text-lg">Contact</span>
+    </div>
+   </header>
+   <div class="flex-1 overflow-auto p-6">
+    <div class="max-w-lg mx-auto py-12">
+     <h1 class="font-display font-bold text-3xl text-center mb-8">Get in <span style="color:var(--accent)">Touch</span></h1>
+     <div class="space-y-4 mb-10">
+      <div class="flex items-center gap-4 p-4 rounded-xl" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:rgba(232,93,48,.12)"><i data-lucide="mail" style="width:18px;height:18px;color:var(--accent)"></i>
+       </div>
+       <div>
+        <p class="text-xs opacity-40">Email</p>
+        <p id="contact-email-display" class="text-sm font-medium">hello@feastbox.com</p>
+       </div>
+      </div>
+      <div class="flex items-center gap-4 p-4 rounded-xl" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:rgba(42,157,143,.12)"><i data-lucide="phone" style="width:18px;height:18px;color:var(--accent2)"></i>
+       </div>
+       <div>
+        <p class="text-xs opacity-40">Phone</p>
+        <p id="contact-phone-display" class="text-sm font-medium">+91 98765 43210</p>
+       </div>
+      </div>
+      <div class="flex items-center gap-4 p-4 rounded-xl" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:rgba(232,93,48,.12)"><i data-lucide="instagram" style="width:18px;height:18px;color:var(--accent)"></i>
+       </div>
+       <div>
+        <p class="text-xs opacity-40">Instagram</p>
+        <p id="contact-insta-display" class="text-sm font-medium">@feastbox.official</p>
+       </div>
+      </div>
+      <div class="flex items-center gap-4 p-4 rounded-xl" style="background:var(--surface);border:1px solid rgba(255,255,255,.05)">
+       <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:rgba(42,157,143,.12)"><i data-lucide="map-pin" style="width:18px;height:18px;color:var(--accent2)"></i>
+       </div>
+       <div>
+        <p class="text-xs opacity-40">Location</p>
+        <p class="text-sm font-medium">Mumbai, India</p>
+       </div>
+      </div>
+     </div><!-- Embedded Map -->
+     <div class="rounded-2xl overflow-hidden" style="border:1px solid rgba(255,255,255,.05)">
+      <div class="h-48 flex items-center justify-center" style="background:linear-gradient(135deg,rgba(42,157,143,.1),rgba(232,93,48,.1))">
+       <div class="text-center">
+        <span class="text-4xl block mb-2">📍</span>
+        <p class="text-sm opacity-50">Mumbai, Maharashtra, India</p><a href="https://maps.google.com/?q=Mumbai,India" target="_blank" rel="noopener noreferrer" class="inline-block mt-3 px-4 py-2 rounded-lg text-xs font-semibold" style="background:var(--accent);color:#fff">Open in Google Maps</a>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+   <footer class="footer-bar flex items-center justify-center px-6 border-t border-white/5" style="background:var(--surface)">
+    <span class="text-xs opacity-30">FeastBox © 2025</span>
+   </footer>
+  </div><!-- ========== ORDER SUCCESS OVERLAY ========== -->
+  <div id="success-overlay" class="overlay">
+   <div class="modal">
+    <div class="w-20 h-20 rounded-full mx-auto mb-6 flex items-center justify-center text-4xl" style="background:linear-gradient(135deg,rgba(42,157,143,.2),rgba(42,157,143,.05))">
+     🎉
+    </div>
+    <h2 class="font-display font-bold text-2xl mb-2">Order Placed!</h2>
+    <p class="opacity-50 text-sm mb-2">Your delicious meal is being prepared</p>
+    <p id="success-details" class="text-sm mb-1" style="color:var(--accent)"></p>
+    <p class="text-xs opacity-30 mb-6">Estimated delivery: 25-35 minutes</p>
+    <div class="w-full rounded-full h-2 mb-6 overflow-hidden" style="background:rgba(255,255,255,.05)">
+     <div class="h-full rounded-full" style="background:linear-gradient(90deg,var(--accent),var(--accent2));width:15%;animation:progressGrow 2s ease forwards"></div>
+    </div>
+    <style>@keyframes progressGrow{to{width:100%}}</style><button class="btn-accent px-8 py-3 rounded-xl font-semibold" onclick="closeSuccess()">Back to Menu</button>
+   </div>
+  </div>
+  <script>
+// ===== DATA =====
+const FOODS = [
+  { id:'1', name:'Margherita Pizza', emoji:'🍕', price:299, desc:'Hand-tossed thin crust with San Marzano tomato sauce, fresh mozzarella, and fragrant basil leaves.', bg:'rgba(232,93,48,.12)' },
+  { id:'2', name:'Classic Smash Burger', emoji:'🍔', price:249, desc:'Double-smashed beef patties with American cheese, pickles, onions, and our secret sauce.', bg:'rgba(42,157,143,.12)' },
+  { id:'3', name:'Tonkotsu Ramen', emoji:'🍜', price:349, desc:'Rich pork bone broth simmered for 12 hours with chashu, soft egg, nori, and spring onions.', bg:'rgba(232,93,48,.12)' },
+  { id:'4', name:'Caesar Salad', emoji:'🥗', price:199, desc:'Crisp romaine, shaved parmesan, garlic croutons, and creamy house-made Caesar dressing.', bg:'rgba(42,157,143,.12)' },
+  { id:'5', name:'Butter Chicken', emoji:'🍛', price:329, desc:'Tender tandoori chicken in velvety tomato-butter gravy with aromatic spices and cream.', bg:'rgba(232,93,48,.12)' },
+  { id:'6', name:'Sushi Platter', emoji:'🍣', price:499, desc:'12-piece assorted nigiri and maki rolls with wasabi, pickled ginger, and premium soy sauce.', bg:'rgba(42,157,143,.12)' },
+  { id:'7', name:'Chocolate Lava Cake', emoji:'🍫', price:179, desc:'Warm molten dark chocolate center with a dusting of cocoa and vanilla bean ice cream.', bg:'rgba(232,93,48,.12)' },
+  { id:'8', name:'Mango Smoothie Bowl', emoji:'🥭', price:219, desc:'Blended Alphonso mango topped with granola, chia seeds, fresh berries, and coconut flakes.', bg:'rgba(42,157,143,.12)' }
+];
+
+let currentUser = { name:'', email:'', phone:'' };
+let selectedFood = null;
+let orderQty = 1;
+let selectedPayment = 'cod';
+let allOrders = [];
+
+// ===== NAVIGATION =====
+function navigateTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (page === 'menu') renderMenu();
+  if (page === 'product' && selectedFood) renderProduct();
+  if (page === 'order' && selectedFood) renderOrder();
+  window.scrollTo(0, 0);
+  lucide.createIcons();
+}
+
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+}
+
+function toggleMobileMenu() {
+  document.getElementById('mobile-menu').classList.toggle('show');
+}
+function closeMobileMenu() {
+  document.getElementById('mobile-menu').classList.remove('show');
+}
+
+// ===== LOGIN =====
+function handleLogin(e) {
+  e.preventDefault();
+  const name = document.getElementById('login-name').value.trim();
+  const email = document.getElementById('login-email').value.trim();
+  const phone = document.getElementById('login-phone').value.trim();
+  if (!name || !email || !phone) { showToast('Please fill all fields'); return; }
+  currentUser = { name, email, phone };
+  document.getElementById('user-greeting').textContent = 'Hi, ' + name.split(' ')[0];
+  showToast('Welcome, ' + name.split(' ')[0] + '! 🎉');
+  navigateTo('menu');
+}
+
+// ===== MENU =====
+function renderMenu() {
+  const grid = document.getElementById('menu-grid');
+  grid.innerHTML = '';
+  FOODS.forEach(food => {
+    const card = document.createElement('div');
+    card.className = 'card-food';
+    card.onclick = () => { selectedFood = food; orderQty = 1; navigateTo('product'); };
+    card.innerHTML = `
+      <div class="food-img" style="background:${food.bg}"><span style="position:relative;z-index:1">${food.emoji}</span></div>
+      <div class="p-4">
+        <h3 class="font-display font-semibold mb-1">${food.name}</h3>
+        <p class="text-xs opacity-40 mb-3 line-clamp-2" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${food.desc}</p>
+        <div class="flex items-center justify-between">
+          <span class="font-display font-bold" style="color:var(--accent)">₹${food.price}</span>
+          <span class="text-xs px-3 py-1 rounded-full" style="background:rgba(232,93,48,.1);color:var(--accent)">Order →</span>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+  lucide.createIcons();
+}
+
+// ===== PRODUCT =====
+function renderProduct() {
+  if (!selectedFood) return;
+  document.getElementById('product-img').innerHTML = `<span style="position:relative;z-index:1">${selectedFood.emoji}</span>`;
+  document.getElementById('product-img').style.background = `linear-gradient(135deg,${selectedFood.bg},rgba(42,157,143,.08))`;
+  document.getElementById('product-name').textContent = selectedFood.name;
+  document.getElementById('product-price').textContent = '₹' + selectedFood.price;
+  document.getElementById('product-desc').textContent = selectedFood.desc;
+  document.getElementById('qty-display').textContent = orderQty;
+  document.getElementById('product-total').textContent = '₹' + (selectedFood.price * orderQty);
+  lucide.createIcons();
+}
+
+function changeQty(d) {
+  orderQty = Math.max(1, Math.min(10, orderQty + d));
+  document.getElementById('qty-display').textContent = orderQty;
+  document.getElementById('product-total').textContent = '₹' + (selectedFood.price * orderQty);
+}
+
+// ===== ORDER =====
+function renderOrder() {
+  if (!selectedFood) return;
+  const total = selectedFood.price * orderQty;
+  document.getElementById('order-emoji').textContent = selectedFood.emoji;
+  document.getElementById('order-item-name').textContent = selectedFood.name;
+  document.getElementById('order-item-qty').textContent = 'Qty: ' + orderQty;
+  document.getElementById('order-item-total').textContent = '₹' + total;
+  document.getElementById('order-grand-total').textContent = '₹' + total;
+  lucide.createIcons();
+}
+
+function selectPayment(el, method) {
+  document.querySelectorAll('.payment-option').forEach(p => p.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedPayment = method;
+}
+
+async function handlePlaceOrder(e) {
+  e.preventDefault();
+  const address = document.getElementById('order-address').value.trim();
+  const city = document.getElementById('order-city').value.trim();
+  const pincode = document.getElementById('order-pincode').value.trim();
+  if (!address || !city || !pincode) { showToast('Please fill delivery address'); return; }
+
+  const btn = document.getElementById('place-order-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading-spinner"></span> Processing...';
+
+  const total = selectedFood.price * orderQty;
+
+  if (allOrders.length >= 999) {
+    showToast('Order limit reached. Please contact support.');
+    btn.disabled = false;
+    btn.innerHTML = '<span>Confirm Order</span> <i data-lucide="check-circle" style="width:18px;height:18px"></i>';
+    lucide.createIcons();
+    return;
+  }
+
+  const result = await window.dataSdk.create({
+    type: 'order',
+    name: currentUser.name,
+    email: currentUser.email,
+    phone: currentUser.phone,
+    item_name: selectedFood.name,
+    item_price: selectedFood.price,
+    quantity: orderQty,
+    address: address,
+    city: city,
+    pincode: pincode,
+    payment_method: selectedPayment,
+    order_total: total,
+    created_at: new Date().toISOString()
+  });
+
+  btn.disabled = false;
+  btn.innerHTML = '<span>Confirm Order</span> <i data-lucide="check-circle" style="width:18px;height:18px"></i>';
+  lucide.createIcons();
+
+  if (result.isOk) {
+    document.getElementById('success-details').textContent = selectedFood.name + ' × ' + orderQty + ' — ₹' + total;
+    document.getElementById('success-overlay').classList.add('show');
+  } else {
+    showToast('Order failed. Please try again.');
+  }
+}
+
+function closeSuccess() {
+  document.getElementById('success-overlay').classList.remove('show');
+  // Reset order form
+  document.getElementById('order-address').value = '';
+  document.getElementById('order-city').value = '';
+  document.getElementById('order-pincode').value = '';
+  navigateTo('menu');
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ===== DATA SDK =====
+const dataHandler = {
+  onDataChanged(data) {
+    allOrders = data;
+  }
+};
+
+// ===== ELEMENT SDK =====
+const defaultConfig = {
+  background_color: '#0F0F0F',
+  surface_color: '#1A1A1A',
+  text_color: '#F5F0EB',
+  accent_color: '#E85D30',
+  accent2_color: '#2A9D8F',
+  font_family: 'Playfair Display',
+  font_size: 16,
+  site_title: 'FeastBox',
+  hero_heading: 'Delicious Food, Delivered Fast',
+  hero_subtext: 'Fresh ingredients, bold flavors, and meals crafted with passion — straight to your door in minutes.',
+  contact_email: 'hello@feastbox.com',
+  contact_phone: '+91 98765 43210',
+  instagram_handle: '@feastbox.official'
+};
+
+function applyConfig(cfg) {
+  const r = document.documentElement.style;
+  r.setProperty('--bg', cfg.background_color || defaultConfig.background_color);
+  r.setProperty('--surface', cfg.surface_color || defaultConfig.surface_color);
+  r.setProperty('--text', cfg.text_color || defaultConfig.text_color);
+  r.setProperty('--accent', cfg.accent_color || defaultConfig.accent_color);
+  r.setProperty('--accent2', cfg.accent2_color || defaultConfig.accent2_color);
+  document.body.style.background = cfg.background_color || defaultConfig.background_color;
+  document.body.style.color = cfg.text_color || defaultConfig.text_color;
+
+  const ff = (cfg.font_family || defaultConfig.font_family) + ', serif';
+  document.querySelectorAll('.font-display').forEach(el => el.style.fontFamily = ff);
+
+  const bs = cfg.font_size || defaultConfig.font_size;
+  document.querySelectorAll('h1').forEach(el => el.style.fontSize = (bs * 2.5) + 'px');
+  document.querySelectorAll('h2').forEach(el => el.style.fontSize = (bs * 1.8) + 'px');
+  document.querySelectorAll('h3').forEach(el => el.style.fontSize = (bs * 1.2) + 'px');
+  document.querySelectorAll('p').forEach(el => { if (!el.closest('.card-food')) el.style.fontSize = bs + 'px'; });
+
+  const title = cfg.site_title || defaultConfig.site_title;
+  const hdrEl = document.getElementById('hdr-title');
+  const ftrEl = document.getElementById('ftr-title');
+  if (hdrEl) hdrEl.textContent = title;
+  if (ftrEl) ftrEl.textContent = title;
+
+  const heroH = document.getElementById('hero-heading');
+  if (heroH) {
+    const txt = cfg.hero_heading || defaultConfig.hero_heading;
+    const words = txt.split(' ');
+    const last = words.pop();
+    heroH.innerHTML = words.join(' ') + '<br><span style="color:var(--accent)">' + last + '</span>';
+  }
+  const heroS = document.getElementById('hero-subtext');
+  if (heroS) heroS.textContent = cfg.hero_subtext || defaultConfig.hero_subtext;
+
+  const cemail = cfg.contact_email || defaultConfig.contact_email;
+  const cphone = cfg.contact_phone || defaultConfig.contact_phone;
+  const cinsta = cfg.instagram_handle || defaultConfig.instagram_handle;
+
+  const ced = document.getElementById('contact-email-display');
+  if (ced) ced.textContent = cemail;
+  const cpd = document.getElementById('contact-phone-display');
+  if (cpd) cpd.textContent = cphone;
+  const cid = document.getElementById('contact-insta-display');
+  if (cid) cid.textContent = cinsta;
+
+  const fel = document.getElementById('ftr-email-link');
+  if (fel) fel.href = 'mailto:' + cemail;
+  const fil = document.getElementById('ftr-insta-link');
+  if (fil) fil.href = 'https://instagram.com/' + cinsta.replace('@', '');
+}
+
+// Init SDKs
+(async () => {
+  await window.dataSdk.init(dataHandler);
+
+  if (window.elementSdk) {
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => { applyConfig(config); },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+          { get: () => config.surface_color || defaultConfig.surface_color, set: v => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+          { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+          { get: () => config.accent_color || defaultConfig.accent_color, set: v => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } },
+          { get: () => config.accent2_color || defaultConfig.accent2_color, set: v => { config.accent2_color = v; window.elementSdk.setConfig({ accent2_color: v }); } }
+        ],
+        borderables: [],
+        fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+        fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: v => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['site_title', config.site_title || defaultConfig.site_title],
+        ['hero_heading', config.hero_heading || defaultConfig.hero_heading],
+        ['hero_subtext', config.hero_subtext || defaultConfig.hero_subtext],
+        ['contact_email', config.contact_email || defaultConfig.contact_email],
+        ['contact_phone', config.contact_phone || defaultConfig.contact_phone],
+        ['instagram_handle', config.instagram_handle || defaultConfig.instagram_handle]
+      ])
+    });
+  }
+
+  applyConfig(defaultConfig);
+  lucide.createIcons();
+})();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9f32480645b0c151',t:'MTc3NzMzOTYxMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
